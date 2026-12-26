@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="da"><head><meta charset="utf-8">
+<title>Skattejagten</title>
+<meta name="claude:search" content="En skattejagt på dansk, hvor man læser en ledetråd, finder en kode på et stykke papir og taster den ind for at låse op for den næste ledetråd. Den sidste kode regnes ud fra de andre. Et tegnet skattekort med en ø viser, hvor langt man er nået mod krydset. Også kaldet treasure hunt, kodejagt eller scavenger hunt.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@500;800&display=swap">
+<style>
+:root{color-scheme:light dark;--sea:light-dark(#17758a,#0c3b48);--sea2:light-dark(#2a8ea3,#124e5e);--sand:light-dark(#f5d587,#c9a65a);--sand2:light-dark(#dcb25a,#9c7c3b);--leaf:light-dark(#4d8b4a,#3a6b3a);--card:light-dark(#fff,#0a2831);--ink:light-dark(#12303a,#eef6f7);--red:#c9302c;--err:light-dark(#b3261e,#ff9d94)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;background:var(--sea);color:var(--ink);font:500 17px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Lilita One",Nunito,sans-serif;font-weight:400;line-height:1.05;margin:0}
+button,input{font:inherit}
+:focus-visible{outline:3px solid #ffd34d;outline-offset:3px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+main{max-width:1100px;margin:auto;padding:clamp(18px,4vw,48px) max(16px,4vw);display:grid;gap:clamp(12px,3vw,36px);align-items:center}
+h1{color:#fff;font-size:clamp(34px,6vw,52px);text-align:center}
+#map{display:block;width:100%;max-height:38vh}
+section{background:var(--card);border-radius:20px;padding:clamp(20px,4vw,34px)}
+h2{font-size:clamp(25px,4vw,32px)}
+#text{font-size:19px;margin:12px 0 24px;white-space:pre-line;overflow-wrap:anywhere}
+label{font-weight:800;display:block;margin-bottom:6px}
+form div{display:flex;flex-wrap:wrap;gap:10px}
+input{flex:1 1 160px;height:54px;padding:0 16px;border:2px solid var(--sea2);border-radius:12px;background:transparent;color:inherit;font-size:21px;font-weight:800;text-transform:uppercase}
+form button{flex:1 0 120px;height:54px;border:0;border-radius:12px;background:var(--red);color:#fff;font-weight:800;font-size:18px;cursor:pointer}
+form button:hover{background:#ad2522}
+#msg{min-height:27px;margin:10px 0 0;font-weight:800}#msg.bad{color:var(--err)}
+summary{cursor:pointer;font-weight:800;min-height:44px;padding-top:10px}
+ol{margin:4px 0 0;padding-left:24px}li{margin-bottom:14px;white-space:pre-line;overflow-wrap:anywhere}
+#reset{min-height:44px;padding:0;border:0;background:none;color:inherit;text-decoration:underline;cursor:pointer;font-size:15px}
+@media(min-width:860px){main{grid-template-columns:1.1fr 1fr}h1{grid-column:1/-1}#map{max-height:66vh}}
+</style>
+<main>
+<h1>Skattejagten</h1>
+<svg id="map" viewBox="0 0 520 380" role="img" aria-label="Skattekort">
+  <g fill="none" stroke="var(--sea2)" stroke-width="5" stroke-linecap="round"><path d="M14 60q12-11 24 0t24 0M446 40q12-11 24 0t24 0M20 330q12-11 24 0t24 0M440 346q12-11 24 0t24 0"/></g>
+  <path fill="var(--sea2)" d="M60 190C40 90 140 30 235 42c70-30 190-5 225 75 45 85 10 190-85 212-70 34-140 8-190 12C105 345 65 280 60 190Z"/>
+  <path fill="var(--sand2)" d="M82 200C64 108 150 54 238 64c70-26 170-2 202 66 38 78 6 166-76 186-66 30-128 6-176 10C118 328 86 276 82 200Z"/>
+  <path fill="var(--sand)" d="M82 190C64 98 150 46 238 56c70-26 170-2 202 66 38 78 6 160-76 180-66 30-128 6-176 10C118 314 86 266 82 190Z"/>
+  <path fill="#7d8a90" d="M200 172l42-68 20 26 16-18 38 60Z"/><path fill="#5d6a70" d="M242 104l20 26 16-18 38 60h-58Z"/><path fill="#fff" d="M242 104l-13 21 10-3 8 8 7-10Z"/>
+  <g id="trees"></g>
+  <path id="route" fill="none" stroke="#7b5320" stroke-width="5" stroke-linecap="round" stroke-dasharray="1 13" d="M112 236C110 150 130 100 180 92M112 236"/>
+  <path id="walked" fill="none" stroke="var(--red)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <g id="stops"></g>
+</svg>
+<section>
+  <div aria-live="polite"><h2 id="head">Ledetråd 1</h2><p id="text"></p></div>
+  <form id="form"><label for="kode" id="felt">Koden fra papiret</label>
+    <div><input id="kode" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go"><button>Lås op</button></div>
+  </form>
+  <p id="msg" role="status"></p>
+  <details id="old" hidden><summary>Tidligere ledetråde og koder</summary><ol id="list"></ol></details>
+  <button id="reset" type="button" hidden>Start forfra</button>
+</section>
+</main>
+<script>
+{
+const {l:LEDETRAADE,s:SLUT}=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob("eyJsIjpbeyJrb2RlIjoiTWlkbmF0IFlhdHp5IFJha2V0dGVyIiwidGVrc3QiOiJKZWcgZXIgYmzDuGQgb2cgaHZpZCBvZyBydW5kXG5vZyBibGl2ZXIgdHluZGVyZSBmb3IgaHZlciBlbiBzdHVuZC5cbkplZyBzdMOlciBpIHTDpXJuIG1lZCBtaW5lIGJyw7hkcmUgcMOlIHLDpmtrZVxub2cgdmVudGVyIHDDpSwgYXQgbm9nZW4gc2thbCB0csOma2tlLlxuRXQgaHVsIGfDpXIgZ2VubmVtIGhlbGUgbWluIG1hdmUsXG5vZyBkZXJpbmRlIGdlbW1lciBqZWcgZW4gZ2F2ZS4ifSx7ImtvZGUiOiJFa3NwbG9zaW9uIENoYW1wYWduZSBVciIsInRla3N0IjoiUnlnIG1vZCByeWcgc3TDpXIgdmkgc3RpbGxlIHDDpSByYWQsXG5mdWxkZSBhZiBvcmQgcMOlIGJsYWQgZWZ0ZXIgYmxhZC5cbkZpbmQgaGFtLCBkZXIgbMO4YmVyLCBodm9yIG11cmVuZSBlciBow7hqZSxcbmh2b3IgdmVqZW5lIHNraWZ0ZXIgb2cgc255ZGVyIGRpdCDDuGplLlxuSGFuIGVyIG51bW1lciBldCwgc8OlIHRhZyBoYW0gbmVkXG5vZyBibGFkciwgdGlsIGR1IGZpbmRlciBkZXQgaGVtbWVsaWdlIHN0ZWQuIn0seyJrb2RlIjoiTWFyY2lwYW4gQm9yZGJvbWJlIE9wc2t5ZG5pbmciLCJ0ZWtzdCI6IkplZyBicnVtbWVyIHNhZ3RlIGRhZyBvZyBuYXRcbm9nIHBhc3NlciBww6UgYsOlZGUgbcOmbGsgb2cgc2FsYXQuXG7DhWJuZXIgZHUgbWlnLCBzw6UgdMOmbmRlciBqZWcgbHlzLFxubWVuIG1pbiBrb2xkZSBtYXZlIGdpdmVyIGRpZyBneXMuXG5Lb2RlbiBlciBpa2tlIGluZGVuaSwgbWluIHZlbixcbmtpZyBow7hqZXJlIG9wLCBvZyBsZWQgc8OlIGlnZW4uIn0seyJrb2RlIjoiTmVkdMOmbGxpbmcgR2xpbW1lciIsInRla3N0IjoiTWluIGTDuHIgZXIgcsO4ZCwgbWVuIGthbiBpa2tlIGfDpSBvcCxcbm9nIHNrb3JzdGVuZW4gc2lkZGVyIHDDpSBtaW4gdG9wLlxuTWluZSB2aW5kdWVyIGVyIG1hbmdlLCBtaXQgaHVzIGVyIHNtw6V0LFxub2cgdWRzaWd0ZW4gZnJhIGthcm1lbiBlciBnYW5za2UgZmxvdC5cbkZpbmQgZGV0IG1pbmRzdGUgaHVzIGkgcnVtbWV0IGhlcixcbnPDpSBlciBkZW4gZmplcmRlIGtvZGUgbsOmci4ifSx7ImtvZGUiOiJNWVJFQ1VNQk9ORyIsImZlbHQiOiJEZW4gc2lkc3RlIGtvZGUgKDExIGJvZ3N0YXZlcikiLCJ0ZWtzdCI6Ik51IHNrYWwgZHUgaWtrZSBsZWRlIG1lcmUsXG5kZW4gc2lkc3RlIGtvZGUgc2thbCBkdSBrb21iaW5lcmUuXG5TdGlsIGFsbGUgb3JkZW5lIG9wIHDDpSByYWRcbmZyYSBmw7hyc3RlIHRpbCBzaWRzdGUgcMOlIHNhbW1lIGJsYWQuXG5EZW4sIGRlciBzdMOlciBmb3JyZXN0IGkgaHZlcnQgZXQgb3JkLFxudmlzZXIgZGlnIHZlamVuIHRpbCBza2F0dGVucyBzcG9yLiJ9XSwicyI6eyJ0aXRlbCI6IkR1IGhhciBrbsOma2tldCBrb2RlbiEiLCJ0ZWtzdCI6IlNrYXR0ZW4gZmluZGVzIHVuZGVyIHNuZW1hbmRlbiAoc3DDuHJnIEFuYXN0YWNpYSkifX0="),c=>c.charCodeAt(0))));
+
+const $=i=>document.getElementById(i), N=LEDETRAADE.length, KEY="skattejagt-trin-3";
+const clean=s=>s.toLocaleUpperCase("da").replace(/[^\p{L}\p{N}]/gu,"");
+let n=0, sure=0;
+try{n=Math.min(N,Math.max(0,parseInt(localStorage.getItem(KEY))||0))}catch{}
+
+$("trees").innerHTML=[[150,150],[345,250],[372,232],[232,268],[392,120]].map(([x,y])=>`<g transform="translate(${x} ${y})"><path d="M-3 0h6v16h-6z" fill="#7b5320"/><circle r="15" cy="-8" fill="var(--leaf)"/><path d="M4-22a15 15 0 0 1-4 29a19 19 0 0 0 4-29Z" fill="#0003"/></g>`).join("");
+const route=$("route");
+route.setAttribute("d","M108 214C112 290 170 306 200 262S196 196 250 200S290 296 336 288S330 200 372 186S424 210 412 160S350 110 338 84");
+const L=route.getTotalLength(), at=f=>route.getPointAtLength(L*f);
+
+function draw(){
+  const f=n/N; let d="";
+  if(n)for(let i=0;i<=80;i++){const p=at(f*i/80);d+=(i?"L":"M")+p.x.toFixed(1)+" "+p.y.toFixed(1)}
+  $("walked").setAttribute("d",d);
+  let s="";const a=at(0);
+  s+=`<circle cx="${a.x}" cy="${a.y}" r="8" fill="#7b5320"/>`;
+  for(let i=1;i<N;i++){const p=at(i/N);s+=`<circle cx="${p.x}" cy="${p.y}" r="14" fill="${i<=n?"var(--red)":"#fff"}" stroke="${i<=n?"#fff":"#7b5320"}" stroke-width="3"/><text x="${p.x}" y="${p.y+5}" text-anchor="middle" font-size="15" font-weight="800" fill="${i<=n?"#fff":"#4a3010"}">${i}</text>`}
+  const e=at(1);
+  s+=n===N?`<g transform="translate(${e.x} ${e.y})"><path d="M-26-4h52v26h-52z" fill="#8a4f1d"/><path d="M-26-6q0-20 26-20t26 20z" fill="#a9662a"/><path d="M-26-6h52v5h-52z" fill="#ffd34d"/><path d="M-6-8h12v14h-12z" fill="#ffd34d"/></g>`
+    :`<path d="M${e.x-14} ${e.y-14}l28 28m0-28l-28 28" stroke="var(--red)" stroke-width="9" stroke-linecap="round"/>`;
+  $("stops").innerHTML=s;
+  $("map").setAttribute("aria-label",`Skattekort: ${n} af ${N} koder fundet`);
+  const done=n===N;
+  $("head").textContent=done?SLUT.titel:`Ledetråd ${n+1} af ${N}`;
+  $("text").textContent=done?SLUT.tekst:LEDETRAADE[n].tekst;
+  $("form").hidden=done;
+  $("felt").textContent=(!done&&LEDETRAADE[n].felt)||"Koden fra papiret";
+  $("old").hidden=$("reset").hidden=!n;
+  $("list").replaceChildren(...LEDETRAADE.slice(0,n).map(c=>{const li=document.createElement("li");const b=document.createElement("b");b.textContent="Kode: "+c.kode;li.append(c.tekst+"\n",b);return li}));
+  sure=0;$("reset").textContent="Start forfra";
+}
+function save(){try{localStorage.setItem(KEY,n)}catch{}}
+function say(t,bad){$("msg").textContent=t;$("msg").className=bad?"bad":""}
+
+$("form").addEventListener("submit",e=>{
+  e.preventDefault();
+  const v=clean($("kode").value);
+  if(!v)return say("Skriv koden først.",1);
+  if(v!==clean(LEDETRAADE[n].kode)){say("Forkert kode. Prøv igen.",1);$("kode").select();return}
+  n++;$("kode").value="";$("old").open=false;save();draw();say(n<N?"Rigtigt! Her er den næste ledetråd.":"");
+});
+$("kode").addEventListener("input",()=>say(""));
+$("reset").addEventListener("click",()=>{
+  if(!sure){sure=1;$("reset").textContent="Er du sikker? Tryk igen for at starte forfra";return}
+  n=0;$("kode").value="";save();draw();say("");
+});
+draw();
+const hot=window.claude?.hot;
+hot?.snapshot?.(()=>({kode:$("kode").value}));
+hot?.ready?.(d=>{if(d?.kode)$("kode").value=d.kode});
+}
+</script>
+</body></html>
